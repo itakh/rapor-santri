@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=fe614cda"></script>
+<script src="config.js?v=b0c1d61f"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -701,7 +701,7 @@ function hitungPeran(){
     mapel:S.d.pengampuan.filter(p=>p.ustadzId===id).map(p=>p.id),
     halaqah:S.d.halaqah.filter(h=>h.musyrifId===id).map(h=>h.id),
     asrama:S.d.asrama.filter(a=>a.musyrifId===id).map(a=>a.id)};
-  me.peran.penguji=!!(me.isAdmin||me.isKesantrian||me.isPenguji||me.peran.halaqah.length);
+  me.peran.penguji=!!(me.isAdmin||me.isKesantrian||me.isPenguji||me.isKoordTahfizh||me.peran.halaqah.length);
   const u=byId(S.d.ustadz,id); if(u){me.isAdmin=u.isAdmin;me.peran.admin=u.isAdmin;}
 }
 
@@ -767,6 +767,7 @@ const MENU=[
  {id:'nilai',t:'Nilai Diniyah',i:'book',need:'nilai'},
  {id:'tahfizh',t:'Tahfizh',i:'quran',need:'tahfizh'},
  {id:'ujian',t:'Ujian Juz',i:'check',need:'ujian'},
+ {id:'rtahfizh',t:'Rekap Tahfizh',i:'grid',need:'rth'},
  {id:'nasrama',t:'Keasramaan',i:'bed',need:'nasrama'},
  {id:'wali',t:'Wali Kelas',i:'cls',need:'wali'},
  {id:'rekap',t:'Rekap Kelas',i:'grid',need:'rekap'},
@@ -790,7 +791,7 @@ function mulai(){
   $('#app').innerHTML=`<div class="shell"><aside class="side" id="side">
     <div class="brand"><img src="${LOGO}" alt=""><div><b>Rapor Santri</b><span>${esc(st.semester)} · ${esc(st.tahunAjaran)}</span></div></div>
     <nav class="nav" id="nav"></nav>
-    <div class="me"><div class="av">${inisial(me.nama)}</div><div style="min-width:0;flex:1"><b>Ust. ${esc(me.nama.split(',')[0])}</b><span>${me.isAdmin?'Admin':me.isMudir?'Mudir':me.isKesantrian?'Kepala Kesantrian':'Pengajar'}</span></div><button class="btn btn-g btn-sm" style="color:#cfe0c4" title="Keluar" id="bk">${ic('out')}</button></div>
+    <div class="me"><div class="av">${inisial(me.nama)}</div><div style="min-width:0;flex:1"><b>Ust. ${esc(me.nama.split(',')[0])}</b><span>${me.isAdmin?'Admin':me.isMudir?'Mudir':me.isKesantrian?'Kepala Kesantrian':me.isKoordTahfizh?'Koordinator Tahfizh':'Pengajar'}</span></div><button class="btn btn-g btn-sm" style="color:#cfe0c4" title="Keluar" id="bk">${ic('out')}</button></div>
    </aside><main class="main"><div class="top"><button class="btn btn-g btn-sm" id="bm">${ic('menu')}</button><img src="${LOGO}" alt=""><b>Rapor Santri</b></div><div class="wrap" id="page"></div></main></div>
    <div class="scrim" id="scrim"></div><nav class="bnav" id="bnav" aria-label="Menu utama"></nav>`;
   $('#bk').onclick=keluar;
@@ -866,16 +867,16 @@ async function tanganiKembali(){
 function boleh(m){const me=S.d.me,p=me.peran;
   if(m.admin)return me.isAdmin;
   const nilai=me.isAdmin||p.mapel.length>0, rekap=me.isAdmin||me.isMudir||p.wali.length>0;
-  const uj=!!p.penguji, th=me.isAdmin||me.isKesantrian||p.halaqah.length>0, as=me.isAdmin||me.isKesantrian||p.asrama.length>0, wl=me.isAdmin||p.wali.length>0;
-  if(m.need==='nilai')return nilai; if(m.need==='rekap')return rekap; if(m.need==='tahfizh')return th; if(m.need==='nasrama')return as; if(m.need==='wali')return wl; if(m.need==='ujian')return uj;
-  if(m.need==='any')return nilai||rekap||th||as||wl||uj;
+  const uj=!!p.penguji, th=me.isAdmin||me.isKesantrian||me.isKoordTahfizh||p.halaqah.length>0, rth=me.isAdmin||me.isMudir||me.isKesantrian||me.isKoordTahfizh, as=me.isAdmin||me.isKesantrian||p.asrama.length>0, wl=me.isAdmin||p.wali.length>0;
+  if(m.need==='nilai')return nilai; if(m.need==='rekap')return rekap; if(m.need==='tahfizh')return th; if(m.need==='nasrama')return as; if(m.need==='wali')return wl; if(m.need==='ujian')return uj; if(m.need==='rth')return rth;
+  if(m.need==='any')return nilai||rekap||th||as||wl||uj||rth;
   return true;}
 function renderBnav(){
   const el=$('#bnav');if(!el)return;const me=S.d.me;
   const it=[['beranda','Beranda','home'],['input','Input','edit']];
   if(boleh({need:'rekap'}))it.push(['rekap','Rekap','grid']);
   it.push(['akun','Akun','user']);
-  const aktif={nilai:'input',tahfizh:'input',ujian:'input',nasrama:'input',wali:'input',cetak:'rekap'}[S.page]||S.page;
+  const aktif={nilai:'input',tahfizh:'input',ujian:'input',rtahfizh:'input',nasrama:'input',wali:'input',cetak:'rekap'}[S.page]||S.page;
   el.innerHTML=it.map(x=>`<a data-p="${x[0]}" class="${aktif===x[0]?'on':''}"><span>${ic(x[2])}</span>${x[1]}</a>`).join('');
   $$('#bnav a').forEach(a=>a.onclick=()=>buka(a.dataset.p));
 }
@@ -934,7 +935,7 @@ PAGES.beranda=()=>{
      <span>Tahun ajaran</span><b>${esc(st.tahunAjaran)}</b><span>Semester</span><b>${esc(st.semester)}</b><span>Tanggal rapor</span><b>${tglTxt}</b><span>KKM</span><b>${esc(st.kkm)}</b></div></div></div>`}
   </div>
   ${me.isAdmin||me.isMudir?kartuProgres():''}
-  ${me.isAdmin||me.isMudir||me.isKesantrian?kartuKesantrian():''}
+  ${me.isAdmin||me.isMudir||me.isKesantrian||me.isKoordTahfizh?kartuKesantrian():''}
   <div class="card" style="margin-top:18px"><div class="card-h"><h3>Kelas</h3></div><div class="tw"><table class="t"><thead><tr><th>Kelas</th><th>Wali kelas</th><th>Santri</th><th>Mapel</th></tr></thead><tbody>
    ${kelasUrut().map(k=>`<tr><td><b>${esc(k.nama)}</b><span class="ar sub">${esc(k.namaAr)}</span></td><td>${esc(ust(k.waliId))}</td><td>${santriAktif().filter(s=>s.kelasId===k.id).length}</td><td>${d.pengampuan.filter(x=>x.kelasId===k.id).length}</td></tr>`).join('')}
   </tbody></table></div></div>`;
@@ -1029,7 +1030,7 @@ function imporSantri(){
 function peranUstadz(id){
   const d=S.d,x=[],u=U(id);
   if(u.isAdmin)x.push('<span class="pill au">Admin</span>');
-  if(u.isMudir)x.push('<span class="pill au">Mudir</span>');if(u.isKesantrian)x.push('<span class="pill au">Kepala Kesantrian</span>');if(u.isPenguji)x.push('<span class="pill">Penguji</span>');
+  if(u.isMudir)x.push('<span class="pill au">Mudir</span>');if(u.isKesantrian)x.push('<span class="pill au">Kepala Kesantrian</span>');if(u.isKoordTahfizh)x.push('<span class="pill au">Koordinator Tahfizh</span>');if(u.isPenguji)x.push('<span class="pill">Penguji</span>');
   d.kelas.filter(k=>k.waliId===id).forEach(k=>x.push(`<span class="pill">Wali ${k.tingkat}</span>`));
   const n=d.pengampuan.filter(p=>p.ustadzId===id).length;if(n)x.push(`<span class="pill or">${n} mapel</span>`);
   if(d.halaqah.some(h=>h.musyrifId===id))x.push('<span class="pill">Halaqah</span>');
@@ -1058,6 +1059,7 @@ function formUstadz(u){
    <label class="chk"><input type="checkbox" class="sw" name="isAdmin" ${u.isAdmin?'checked':''}> Admin <small style="color:var(--ink3);font-weight:400">— bisa mengubah data induk & pengaturan</small></label>
    <label class="chk"><input type="checkbox" class="sw" name="isMudir" ${u.isMudir?'checked':''}> Mudir <small style="color:var(--ink3);font-weight:400">— bisa melihat seluruh rapor</small></label>
    <label class="chk"><input type="checkbox" class="sw" name="isKesantrian" ${u.isKesantrian?'checked':''}> Kepala Kesantrian <small style="color:var(--ink3);font-weight:400">— memantau nilai tahfizh &amp; keasramaan semua musyrif</small></label>
+   <label class="chk"><input type="checkbox" class="sw" name="isKoordTahfizh" ${u.isKoordTahfizh?'checked':''}> Koordinator Tahfizh <small style="color:var(--ink3);font-weight:400">— melihat &amp; mengoreksi nilai tahfizh semua halaqah, plus Rekap Tahfizh</small></label>
    <label class="chk"><input type="checkbox" class="sw" name="isPenguji" ${u.isPenguji?'checked':''}> Penguji tahfizh <small style="color:var(--ink3);font-weight:400">— boleh mencatat nilai ujian juz santri mana pun (musyrif halaqah otomatis bisa)</small></label>
    <label class="chk"><input type="checkbox" class="sw" name="aktif" ${u.aktif?'checked':''}> Akun aktif</label>`,
    foot:`${baru?'':`<button class="btn btn-d" data-del>${ic('trash')}</button><button class="btn btn-s" data-r>${ic('key')}Atur ulang sandi</button>`}<span class="sp"></span><button class="btn btn-s" data-c>Batal</button><button class="btn btn-p" data-s>Simpan</button>`});
@@ -1215,10 +1217,10 @@ function kartuProgres(){
     return `<div class="prow" data-rk="${k.id}"><div class="nm">${esc(k.nama)} <span>· ${mapelSelesai}/${ps.length} mapel lengkap</span></div><div class="bar" style="max-width:220px"><i style="width:${pc}%"></i></div><div class="ct">${pc}%</div><button class="btn btn-s btn-sm">Rekap</button></div>`}).join('');
   return `<div class="card" style="margin-top:18px"><div class="card-h"><h3>Progres nilai diniyah</h3><span style="color:var(--ink3);font-size:12.5px">Lengkap = tugas, PTS, PAS, dan adab terisi</span></div><div style="padding:6px 0">${rows}</div></div>`;
 }
-function salin(teks){
+function salin(teks,pesan){pesan=pesan||'Tabel disalin. Tempel di Excel/Google Sheet.';
   const fb=()=>{const ta=document.createElement('textarea');ta.value=teks;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
-    let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Tabel disalin. Tempel di Excel/Google Sheet.':'Gagal menyalin otomatis.',!ok)};
-  try{navigator.clipboard.writeText(teks).then(()=>toast('Tabel disalin. Tempel di Excel/Google Sheet.'),fb)}catch(e){fb()}
+    let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?pesan:'Gagal menyalin otomatis.',!ok)};
+  try{navigator.clipboard.writeText(teks).then(()=>toast(pesan),fb)}catch(e){fb()}
 }
 
 let G=null;
@@ -1534,7 +1536,7 @@ async function simpanF(rows,pesan){
 }
 
 PAGES.tahfizh=()=>{
-  const me=S.d.me;const arr=((me.isAdmin||me.isKesantrian)?[...S.d.halaqah]:S.d.halaqah.filter(h=>h.musyrifId===me.id)).sort((a,b)=>a.nama.localeCompare(b.nama));
+  const me=S.d.me;const arr=((me.isAdmin||me.isKesantrian||me.isKoordTahfizh)?[...S.d.halaqah]:S.d.halaqah.filter(h=>h.musyrifId===me.id)).sort((a,b)=>a.nama.localeCompare(b.nama));
   if(!arr.length){$('#page').innerHTML='<div class="ph"><div><h1>Tahfizh</h1></div></div><div class="card empty">Anda belum tercatat sebagai musyrif halaqah.</div>';return}
   if(!arr.some(h=>h.id===S.f.hq)){const own=arr.find(h=>h.musyrifId===me.id);S.f.hq=(own||arr[0]).id}
   $('#page').innerHTML=`<div class="ph"><div><h1>Tahfizh</h1><p>Nilai ujian per juz, capaian &amp; akhir hafalan, adab, absensi, dan catatan musyrif.</p></div>
@@ -1547,12 +1549,14 @@ async function muatTahfizh(){
   if(gid!==S.f.hq||S.page!=='tahfizh')return;
   const map={};r.rows.forEach(x=>map[x.santriId]=x);
   F={page:'tahfizh',jenis:'Tahfizh',grupId:gid,data:map,dirty:false};tandaPantau(H(gid).musyrifId);renderTahfizh();
+  const bk=S.bukaS;S.bukaS=null;if(bk){const el=$(`#fc [data-s="${bk}"]`);if(el){el.scrollIntoView({block:'center'});el.click()}}
 }
 function tandaPantau(pemilik){const ada=$('#pantau');if(ada)ada.remove();const me=S.d.me;if(me.isAdmin||pemilik===me.id)return;
+  if(me.isKoordTahfizh&&F.jenis==='Tahfizh'){$('#fc').insertAdjacentHTML('beforebegin','<div class="note" id="pantau" style="margin-bottom:12px">Mode koordinator: Antum dapat mengoreksi nilai halaqah ini. Setiap perubahan tercatat atas nama Antum.</div>');return}
   $('#fc').insertAdjacentHTML('beforebegin','<div class="note" id="pantau" style="margin-bottom:12px">Mode pantau: Antum dapat melihat seluruh nilai, tetapi pengisian tetap oleh musyrif yang bersangkutan.</div>')}
 function renderTahfizh(){
   if(HP())return renderTahfizhHP();
-  const h=H(F.grupId),bisa=S.d.me.isAdmin||h.musyrifId===S.d.me.id;
+  const h=H(F.grupId),bisa=S.d.me.isAdmin||S.d.me.isKoordTahfizh||h.musyrifId===S.d.me.id;
   const santri=santriAktif().filter(s=>s.halaqahId===F.grupId).sort((a,b)=>(K(a.kelasId).tingkat-K(b.kelasId).tingkat)||a.nama.localeCompare(b.nama));
   F.santri=santri;let lengkap=0;
   const baris=santri.map((s,i)=>{const x=F.data[s.id]||{};const t=hitungTahfizh(parseJuz(x.juz));const ak=String(x.akhir||'').split(':');const su=SURAH[+ak[0]-1];
@@ -1627,6 +1631,60 @@ function editTahfizh(s,bisa){
 }
 function labelPenguji(j){const h=H(F.grupId);if(!j.penguji||j.penguji===h.musyrifId)return '';const u=U(j.penguji);return `<span class="pj" title="Diuji oleh Ust. ${esc(u.nama||'')}">${ic('check')}${esc(namaPendek(u.nama))}</span>`}
 const namaPendek=n=>{n=String(n||'').split(',')[0].trim();const p=n.split(/\s+/);return 'Ust. '+(p.length>2?p.slice(0,2).join(' '):n)};
+const RT={rows:null,f:'rasib',hq:'',q:''};
+PAGES.rtahfizh=async()=>{
+  const hs=[...S.d.halaqah].sort((a,b)=>a.nama.localeCompare(b.nama));
+  $('#page').innerHTML=`<div class="ph"><div><h1>Rekap Tahfizh</h1><p>Nilai tahfizh seluruh santri dari semua halaqah. Saring yang rasib untuk ditindaklanjuti.</p></div>
+    <div class="act"><button class="btn btn-s" id="rtcp">${ic('copy')}Salin daftar</button></div></div>
+   <div class="seg" id="rtf" style="margin-bottom:14px;display:inline-flex;flex-wrap:wrap"></div>
+   <div class="card"><div class="toolbar"><div class="search">${ic('search')}<input class="in" id="rtq" placeholder="Cari nama santri…" autocomplete="off" value="${esc(RT.q)}"></div>
+    <select class="in" id="rth" style="max-width:260px"><option value="">Semua halaqah</option>${hs.map(h=>`<option value="${h.id}" ${h.id===RT.hq?'selected':''}>${esc(h.nama)}</option>`).join('')}</select></div>
+   <div id="rtc" class="ujl"><div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Memuat…</div></div></div>`;
+  let r;try{r=await call('rekapTahfizh',{},{silent:true})}catch(e){if($('#rtc'))$('#rtc').innerHTML='<div class="empty">Gagal memuat rekap.</div>';return}
+  if(S.page!=='rtahfizh')return;
+  const map={};r.rows.forEach(x=>map[x.santriId]=x);
+  RT.rows=santriAktif().map(s=>{const x=map[s.id]||{},juz=parseJuz(x.juz),t=hitungTahfizh(juz);
+    const jr=t.rows.filter(j=>j.akhir!=null&&predikatNilai(j.akhir)[0]==='Gagal');
+    const st=!juz.length?'kosong':(t.rata!=null&&predikatNilai(t.rata)[0]==='Gagal')?'rasib':jr.length?'juz':'ok';
+    return {s,t,jr,st,n:juz.length}});
+  $('#rtcp').onclick=salinRT;
+  $('#rtq').oninput=e=>{RT.q=e.target.value;tampilRT()};$('#rth').onchange=e=>{RT.hq=e.target.value;tampilRT()};
+  tampilRT();
+};
+function tampilRT(){
+  const el=$('#rtc');if(!el||!RT.rows)return;
+  const dasar=RT.rows.filter(x=>(!RT.hq||x.s.halaqahId===RT.hq)&&(!RT.q.trim()||(x.s.nama+' '+(x.s.panggilan||'')).toLowerCase().includes(RT.q.trim().toLowerCase())));
+  const F_=[['rasib','Rasib',x=>x.st==='rasib'],['juz','Ada juz rasib',x=>x.st==='rasib'||x.st==='juz'],['kosong','Belum ada nilai',x=>x.st==='kosong'],['semua','Semua',()=>true]];
+  $('#rtf').innerHTML=F_.map(([k,t,fn])=>`<button data-f="${k}" class="${RT.f===k?'on':''}">${t} <b style="margin-left:4px">${dasar.filter(fn).length}</b></button>`).join('');
+  $$('#rtf button').forEach(b=>b.onclick=()=>{RT.f=b.dataset.f;tampilRT()});
+  const fn=F_.find(f=>f[0]===RT.f)[2];
+  let ls=dasar.filter(fn);
+  ls.sort((a,b)=>RT.f==='semua'||RT.f==='kosong'?(H(a.s.halaqahId).nama||'').localeCompare(H(b.s.halaqahId).nama||'')||a.s.nama.localeCompare(b.s.nama):(a.t.rata??999)-(b.t.rata??999));
+  RT.tampil=ls;
+  const kosongTeks={rasib:'Alhamdulillah, tidak ada santri yang rasib.',juz:'Tidak ada juz yang rasib.',kosong:'Semua santri sudah punya nilai juz.',semua:'Tidak ada santri.'}[RT.f];
+  if(!ls.length){el.innerHTML=`<div class="ujkos"><div class="ico">${ic('check')}</div><b>${kosongTeks}</b>${RT.q||RT.hq?'Coba hapus pencarian atau pilihan halaqah.':''}</div>`;return}
+  const nilai=x=>x.t.rata==null?'—':fmt1(x.t.rata);
+  const juzR=x=>x.jr.map(j=>`<span class="pill rd">Juz ${esc(j.juz)} · ${fmt1(j.akhir)}</span>`).join('');
+  const hal=s=>s.halaqahId?esc(H(s.halaqahId).nama):'<span style="color:var(--ink3)">Tanpa halaqah</span>';
+  if(HP()){
+    el.innerHTML=`<div class="ujbar"><b>${ls.length} santri</b><span style="font-size:12px;color:var(--ink3)">ketuk untuk membuka nilainya</span></div>`+ls.map(x=>`<div class="it" data-s="${x.s.id}"><div class="av" style="background:${x.st==='rasib'?'var(--rd1)':'var(--g1)'};color:${x.st==='rasib'?'var(--rd)':'var(--g8)'}">${inisial(x.s.nama)}</div>
+      <div class="nm"><b>${esc(x.s.nama)}</b><small>${esc(K(x.s.kelasId).nama||'')} · ${hal(x.s)}</small>
+      <div class="ujp"><span class="pill ${x.st==='rasib'?'rd':x.st==='kosong'?'gy':''}">${x.n?`${nilai(x)} · ${predikatNilai(x.t.rata??0)[0]==='Gagal'?'Rasib':x.t.rata!=null?predikatNilai(x.t.rata)[1]:'—'}`:'Belum ada nilai'}</span>${x.n?`<span class="pill gy">${x.n} juz</span>`:''}${juzR(x)}</div></div>${ic('next','class="chev"')}</div>`).join('');
+  }else{
+    el.innerHTML=`<div class="tw" style="max-height:68vh"><table class="gt rk"><thead><tr><th>No</th><th class="nmc">Nama santri</th><th>Kelas</th><th style="text-align:left">Halaqah</th><th>Juz</th><th>Nilai tahfizh</th><th>Predikat</th><th style="text-align:left;min-width:200px">Juz rasib</th><th></th></tr></thead><tbody>
+      ${ls.map((x,i)=>`<tr data-s="${x.s.id}" style="cursor:pointer"><td class="num">${i+1}</td><td class="nmc">${esc(x.s.nama)}</td><td>${esc(K(x.s.kelasId).nama||'')}</td><td style="text-align:left">${hal(x.s)}</td><td>${x.n||'—'}</td>
+       <td><b class="${x.st==='rasib'?'lo':''}">${nilai(x)}</b></td><td>${x.t.rata!=null?(predikatNilai(x.t.rata)[0]==='Gagal'?'<span class="pill rd">Rasib</span>':predikatNilai(x.t.rata)[0]):'—'}</td>
+       <td style="text-align:left"><div class="ujp" style="margin:0">${juzR(x)||'<span style="color:var(--line2)">—</span>'}</div></td><td><button class="btn btn-s btn-sm">Buka</button></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  $$('#rtc [data-s]').forEach(r=>r.onclick=()=>{const x=RT.rows.find(y=>y.s.id===r.dataset.s);if(!x.s.halaqahId)return toast('Santri ini belum masuk halaqah.',true);S.f.hq=x.s.halaqahId;S.bukaS=x.s.id;buka('tahfizh')});
+}
+function salinRT(){
+  const ls=RT.tampil||[];if(!ls.length)return toast('Daftar kosong.',true);
+  const judul={rasib:'Santri rasib tahfizh',juz:'Santri dengan juz rasib',kosong:'Santri belum ada nilai tahfizh',semua:'Rekap nilai tahfizh'}[RT.f];
+  const tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  const t=[`*${judul}*${RT.hq?' · '+H(RT.hq).nama:''}`,`Per ${tgl}`,''].concat(ls.map((x,i)=>`${i+1}. ${x.s.nama} (${K(x.s.kelasId).nama||'-'}, ${x.s.halaqahId?H(x.s.halaqahId).nama:'tanpa halaqah'})${x.t.rata!=null?' — '+fmt1(x.t.rata):''}${x.jr.length?' · juz rasib: '+x.jr.map(j=>j.juz+' ('+fmt1(j.akhir)+')').join(', '):''}`));
+  salin(t.join('\n'),`${ls.length} nama disalin. Tempel di grup WhatsApp.`);
+}
 const UJ={juz:{},q:''};
 PAGES.ujian=async()=>{
   $('#page').innerHTML=`<div class="ph"><div><h1>Ujian Juz</h1><p>Penguji dari halaqah mana pun dapat langsung mencatat nilai. Nilai masuk ke rapor santri, dan nama penguji tercatat di setiap juz.</p></div></div>
@@ -2020,6 +2078,7 @@ PAGES.input=()=>{
   const pengs=urutPengampuan(me.isAdmin&&!p.mapel.length?[]:p.mapel.map(id=>byId(d.pengampuan,id)));
   if(pengs.length)h+=`<div class="sec-t">Nilai diniyah</div><div class="card" style="overflow:hidden">${pengs.map(x=>barisProgres(x)).join('')}</div>`;
   if(p.halaqah.length)h+=`<div class="sec-t">Tahfizh</div><div class="card" style="overflow:hidden">${p.halaqah.map(id=>barisProgres2('tahfizh',id,esc(H(id).nama))).join('')}</div>`;
+  if(me.isAdmin||me.isMudir||me.isKesantrian||me.isKoordTahfizh)h+=`<div class="sec-t">Rekap tahfizh</div><div class="card" style="overflow:hidden"><div class="prow" data-go2="rtahfizh"><div class="nm">Nilai tahfizh semua halaqah<small style="display:block;color:var(--ink3);font-weight:500;margin-top:2px">Saring santri yang rasib, salin daftarnya untuk dipanggil.</small></div><button class="btn btn-s btn-sm">Buka</button></div></div>`;
   if(p.penguji)h+=`<div class="sec-t">Ujian juz</div><div class="card" style="overflow:hidden"><div class="prow" data-go2="ujian"><div class="nm">Catat nilai ujian santri dari halaqah mana pun<small style="display:block;color:var(--ink3);font-weight:500;margin-top:2px">Nilai langsung masuk ke rapor, nama penguji tercatat.</small></div><button class="btn btn-s btn-sm">Buka</button></div></div>`;
   if(p.asrama.length)h+=`<div class="sec-t">Keasramaan</div><div class="card" style="overflow:hidden">${p.asrama.map(id=>barisProgres2('asrama',id,esc(A(id).nama))).join('')}</div>`;
   if(p.wali.length)h+=`<div class="sec-t">Wali kelas</div><div class="card" style="overflow:hidden">${p.wali.map(id=>barisProgres2('wali',id,'Absensi &amp; catatan · '+esc(K(id).nama))).join('')}</div>`;
@@ -2090,7 +2149,7 @@ function perbaruiBarisHP(i,h){
 }
 
 function renderTahfizhHP(){
-  const h=H(F.grupId),bisa=S.d.me.isAdmin||h.musyrifId===S.d.me.id;
+  const h=H(F.grupId),bisa=S.d.me.isAdmin||S.d.me.isKoordTahfizh||h.musyrifId===S.d.me.id;
   const santri=santriAktif().filter(s=>s.halaqahId===F.grupId).sort((a,b)=>(K(a.kelasId).tingkat-K(b.kelasId).tingkat)||a.nama.localeCompare(b.nama));
   F.santri=santri;let lengkap=0;
   const it=santri.map(s=>{const x=F.data[s.id]||{};const t=hitungTahfizh(parseJuz(x.juz));const ok=t.rows.length&&x.akhir&&x.adab;if(ok)lengkap++;const c=fmtJuz(t.capaian);
