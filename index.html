@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=b0c1d61f"></script>
+<script src="config.js?v=7e5a92fb"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -379,6 +379,15 @@ textarea.in{min-height:170px;font-family:ui-monospace,Menlo,monospace;font-size:
 .pj svg{width:11px;height:11px}
 .gt .pj{display:flex;width:max-content;margin:3px auto 0}
 @media(max-width:720px){.ujbar{padding:12px 16px 6px}.ujl .it{padding:14px 16px}.ujf{border-radius:18px;box-shadow:0 1px 2px rgba(20,35,15,.04)}}
+.pdfbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 18px 10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--g0)}
+.pdft{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}.pdft>b{font-size:14px;color:var(--g8)}.pdft>span{font-size:13px;color:var(--ink2)}.pdft a{color:var(--g7);font-weight:600}
+.pdfn{color:var(--g8)}.pdfp{height:6px;border-radius:99px;background:var(--g1);overflow:hidden;margin-top:6px}.pdfp i{display:block;height:100%;background:var(--g6);border-radius:99px;transition:width .3s}
+.pdfa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pdfh{margin:0 18px 16px;font-size:12px;color:var(--ink3)}
+.pdfov{position:fixed;inset:0;z-index:300;background:rgba(20,30,16,.45);display:grid;place-items:center;padding:20px}
+.pdfbox{background:#fff;border-radius:20px;padding:26px 26px 20px;width:min(380px,100%);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.pdfbox b{font-size:16px}.pdfbox span{font-size:13px;color:var(--ink3);min-height:18px}.pdfbox .pdfp{align-self:stretch;margin:8px 0 6px}
+@media(max-width:720px){.pdfbar{margin:0 0 10px}.pdfh{margin:0 2px 14px}.pdfa{width:100%}.pdfa .btn{flex:1}}
 #cetak .wm{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:0}#cetak .page>*:not(.wm){z-index:1}
 #cetak.no-kop .wm{display:none}
 #cetakScale{overflow:auto;padding-bottom:20px}
@@ -1984,7 +1993,7 @@ PAGES.cetak=()=>{
     <div class="f" style="margin:0;min-width:240px;flex:1"><label>Santri</label><select class="in" id="cs"><option value="">Semua santri di kelas</option></select></div>
     <label class="chk" style="padding:10px 0"><input type="checkbox" class="sw" id="ckop" ${f.kop?'checked':''}> Kop &amp; logo</label>
     <label class="chk" style="padding:10px 0"><input type="checkbox" class="sw" id="cttd" ${f.ttd?'checked':''}> TTD &amp; stempel mudir</label></div>
-    <div id="cw"></div></div>
+    <div id="cw"></div><div id="pdfbar"></div></div>
    <div id="cetakWrap"><div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Menyusun rapor…</div></div>`;
   $('#ck').onchange=e=>{f.ck=e.target.value;f.cs='';muatCetak()};
   $('#cj').onchange=e=>{f.cj=e.target.value;gambarCetak()};
@@ -2001,18 +2010,21 @@ async function muatCetak(){
   let r;try{r=await call('rekapKelas',{kelasId:kid},{silent:true})}catch(e){$('#cetakWrap').innerHTML='<div class="empty">Gagal memuat data.</div>';return}
   if(kid!==S.f.ck||S.page!=='cetak')return;
   const hk=hitungKelas(kid,r);const th={},as={};(r.tahfizh||[]).forEach(x=>th[x.santriId]=x);(r.asrama||[]).forEach(x=>as[x.santriId]=x);
-  CT={kid,hk,th,as};
-  $('#cs').innerHTML='<option value="">Semua santri di kelas ('+hk.data.length+')</option>'+hk.data.map(x=>`<option value="${x.s.id}">${esc(x.s.nama)}</option>`).join('');
+  CT={kid,hk,th,as,pdf:{},folder:'',per:''};
+  try{const ps=await call('statusPdf',{kelasId:kid},{silent:true});if(kid!==S.f.ck)return;CT.pdf=ps.pdf||{};CT.folder=ps.folder||'';CT.per=ps.periode||''}catch(_){}
+  isiPilihSantri();
   gambarCetak();
 }
+function kurangSantri(x,cj){const m=[];
+  if(cj==='semua'||cj==='diniyah'){if(x.sel.some(h=>!h||!h.lengkap))m.push('nilai diniyah');if(x.wali.izin===undefined||x.wali.izin==='')m.push('absensi')}
+  if(cj==='semua'||cj==='tahfizh'){const t=CT.th[x.s.id];if(!t||!t.juz)m.push('tahfizh')}
+  if(cj==='semua'||cj==='asrama'){const a=CT.as[x.s.id];if(!a||[1,2,3,4,5,6,7,8,9].some(i=>!a['a'+i]))m.push('asrama')}
+  return m}
 function gambarCetak(){
   if(!CT)return;const f=S.f,hk=CT.hk;$('#cs').value=f.cs;
   const data=hk.data.filter(x=>!f.cs||x.s.id===f.cs);
   const kurang=[];
-  data.forEach(x=>{const m=[];if(f.cj==='semua'||f.cj==='diniyah'){if(x.sel.some(h=>!h||!h.lengkap))m.push('nilai diniyah');if(x.wali.izin===undefined||x.wali.izin==='')m.push('absensi')}
-    if(f.cj==='semua'||f.cj==='tahfizh'){const t=CT.th[x.s.id];if(!t||!t.juz)m.push('tahfizh')}
-    if(f.cj==='semua'||f.cj==='asrama'){const a=CT.as[x.s.id];if(!a||[1,2,3,4,5,6,7,8,9].some(i=>!a['a'+i]))m.push('asrama')}
-    if(m.length)kurang.push(`${x.s.nama} (${m.join(', ')})`)});
+  data.forEach(x=>{const m=kurangSantri(x,f.cj);if(m.length)kurang.push(`${x.s.nama} (${m.join(', ')})`)});
   $('#cw').innerHTML=kurang.length?`<div class="note" style="margin:0 18px 16px"><b>${kurang.length} santri datanya belum lengkap</b> — rapor tetap bisa dicetak, bagian kosong ditandai "–".<div style="margin-top:6px;max-height:90px;overflow:auto">${esc(kurang.join(' · '))}</div></div>`:`<div class="note g" style="margin:0 18px 16px">Semua data untuk ${data.length} santri sudah lengkap.</div>`;
   const pages=data.map(x=>{const out=[];
     if(f.cj==='semua'||f.cj==='diniyah')out.push(rapDiniyah(x,hk));
@@ -2020,7 +2032,104 @@ function gambarCetak(){
     if(f.cj==='semua'||f.cj==='asrama')out.push(rapAsrama(x.s,CT.as[x.s.id]));return out.join('')}).join('');
   $('#cetakWrap').innerHTML=`<div style="color:var(--ink3);font-size:12.5px;margin:0 0 10px">${$$('.page',document.createRange().createContextualFragment('<div>'+pages+'</div>')).length} halaman · pratinjau diperkecil, hasil cetak A4 penuh</div><div id="cetakScale"><div id="cetak" class="${f.kop?'':'no-kop'} ${f.ttd?'':'no-ttd'}">${pages}</div></div>`;
   $$('#cetak .page').forEach(pg=>{['padat','padat2'].forEach(c=>{if(pg.scrollHeight>pg.clientHeight+1)pg.classList.add(c)})});
-  skalaCetak();
+  skalaCetak();barPdf();
+}
+function isiPilihSantri(){if(!CT||!$('#cs'))return;const hk=CT.hk;
+  $('#cs').innerHTML='<option value="">Semua santri di kelas ('+hk.data.length+')</option>'+hk.data.map(x=>`<option value="${x.s.id}">${esc(x.s.nama)}${CT.pdf[x.s.id]?'  ✓ PDF':''}</option>`).join('');$('#cs').value=S.f.cs||''}
+const bisaPdf=()=>CT&&(S.d.me.isAdmin||K(CT.kid).waliId===S.d.me.id);
+const wktPdf=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};
+function barPdf(){
+  const el=$('#pdfbar');if(!el||!CT)return;const f=S.f,me=S.d.me,data=CT.hk.data,bisa=bisaPdf();
+  const ada=data.filter(x=>CT.pdf[x.s.id]).length,blm=data.length-ada;
+  const folder=CT.folder?`<a class="btn btn-s btn-sm" href="${esc(CT.folder)}" target="_blank" rel="noopener">${ic('next')}Buka folder Drive</a>`:'';
+  let isi;
+  if(f.cs){const x=data.find(y=>y.s.id===f.cs);const p=x&&CT.pdf[x.s.id];
+    isi=`<div class="pdft"><b>Arsip PDF di Drive</b><span>${p?`Tersimpan ${esc(wktPdf(p.dibuat))} oleh ${esc(p.oleh)} · <a href="${esc(p.url)}" target="_blank" rel="noopener">lihat</a>`:'Belum dibuat untuk santri ini.'}</span></div>
+      <div class="pdfa">${folder}${bisa?`<button class="btn ${p?'btn-s':'btn-p'}" id="pdf1">${ic('save')}${p?'Buat ulang PDF':'Buat PDF'}</button>`:''}</div>`;
+  }else{
+    isi=`<div class="pdft"><b>Arsip PDF di Drive</b><span><b class="pdfn">${ada}</b> dari ${data.length} santri sudah tersimpan${CT.per?` · ${esc(CT.per)}`:''}</span><div class="pdfp"><i style="width:${data.length?ada/data.length*100:0}%"></i></div></div>
+      <div class="pdfa">${folder}${bisa&&ada?`<button class="btn btn-s" id="pdfU">Buat ulang semua</button>`:''}${bisa&&blm?`<button class="btn btn-p" id="pdfB">${ic('save')}Buat PDF ${ada?'yang belum ('+blm+')':'semua ('+blm+')'}</button>`:''}</div>`;
+  }
+  el.innerHTML=`<div class="pdfbar">${isi}</div>${bisa?'<div class="pdfh">Satu berkas PDF per santri berisi rapor Diniyah, Tahfizh, dan Asrama (lengkap dengan kop &amp; TTD). Membuat ulang akan menimpa berkas lama.</div>':''}`;
+  if($('#pdf1'))$('#pdf1').onclick=()=>prosesPdf(data.filter(x=>x.s.id===f.cs));
+  if($('#pdfB'))$('#pdfB').onclick=()=>prosesPdf(data.filter(x=>!CT.pdf[x.s.id]));
+  if($('#pdfU'))$('#pdfU').onclick=async()=>{if(await konfirmasi(`Buat ulang PDF untuk ${data.length} santri? Berkas lama di Drive akan ditimpa.`,{ya:'Buat ulang'}))prosesPdf(data)};
+}
+const PDFX={font:null,batal:false};
+const keData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+async function fontRapor(){
+  if(PDFX.font!==null)return PDFX.font;
+  try{
+    const u='https:'+String.fromCharCode(47,47)+'fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap';
+    const css=await (await fetch(u)).text();
+    const blok=css.split('}').filter(b=>b.includes('@font-face')&&/unicode-range:[^;]*(U\+0000-00FF|U\+0600)/i.test(b)).map(b=>b.slice(b.indexOf('@font-face'))+'}');
+    const out=await Promise.all(blok.map(async b=>{const m=b.match(/url\(([^)]+)\)/);if(!m)return '';const du=await keData(await (await fetch(m[1])).blob());return b.replace(m[1],du)}));
+    PDFX.font=out.join('\n');
+  }catch(e){PDFX.font=''}
+  return PDFX.font;
+}
+function cssDok(){return [...document.styleSheets].map(ss=>{try{return [...ss.cssRules].map(r=>r.cssText).join('\n')}catch(e){return ''}}).join('\n')}
+async function halamanKeJpg(pg,css){
+  const W=pg.offsetWidth,H=pg.offsetHeight,sk=2;
+  const wrap=document.createElement('div');const st=document.createElement('style');st.textContent=css+'#cetak{zoom:1!important;margin:0!important;padding:0!important;background:#fff!important}#cetak .page{margin:0!important;box-shadow:none!important}';wrap.appendChild(st);
+  const c=document.createElement('div');c.id='cetak';c.appendChild(pg.cloneNode(true));wrap.appendChild(c);
+  const xml=new XMLSerializer().serializeToString(wrap);
+  const svg=`<svg xmlns="http:${String.fromCharCode(47,47)}www.w3.org/2000/svg" width="${W*sk}" height="${H*sk}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const img=new Image();
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('Gagal menggambar halaman rapor.'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const cv=document.createElement('canvas');cv.width=W*sk;cv.height=H*sk;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);
+  return {data:cv.toDataURL('image/jpeg',0.86),w:cv.width,h:cv.height};
+}
+function b64KeByte(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function byteKeB64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function jpgKePdf(hal,judul){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const tulis=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(i,t)=>{off[i]=len;tulis(i+' 0 obj\n'+t+'\nendobj\n')};
+  const W=595.28,H=841.89,n=hal.length,info=3+n*3;
+  tulis('%PDF-1.4\n');tulis(new Uint8Array([37,226,227,207,211,10]));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${hal.map((_,k)=>(3+k*3)+' 0 R').join(' ')}] /Count ${n} >>`);
+  hal.forEach((h,k)=>{const pg=3+k*3,ct=pg+1,im=pg+2;
+    obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${k} ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    const c=`q ${W} 0 0 ${H} 0 0 cm /Im${k} Do Q`;obj(ct,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    const bin=b64KeByte(h.data.split(',')[1]);off[im]=len;
+    tulis(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${h.w} /Height ${h.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n`);tulis(bin);tulis('\nendstream\nendobj\n')});
+  const jd=String(judul||'Rapor').replace(/[^\x20-\x7E]/g,'').replace(/[()\\]/g,'');
+  obj(info,`<< /Title (${jd}) /Producer (Rapor Santri) >>`);
+  const tot=info+1,xref=len;let xr=`xref\n0 ${tot}\n0000000000 65535 f \n`;for(let i=1;i<tot;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  tulis(xr+`trailer\n<< /Size ${tot} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out;
+}
+async function pdfSantri(x,css){
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:900px;pointer-events:none;opacity:1';
+  box.innerHTML=`<div id="cetak">${rapDiniyah(x,CT.hk)+rapTahfizh(x.s,CT.th[x.s.id])+rapAsrama(x.s,CT.as[x.s.id])}</div>`;document.body.appendChild(box);
+  try{
+    $$('.page',box).forEach(pg=>{['padat','padat2'].forEach(c=>{if(pg.scrollHeight>pg.clientHeight+1)pg.classList.add(c)})});
+    await Promise.all($$('img',box).map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+    const hal=[];for(const pg of $$('.page',box))hal.push(await halamanKeJpg(pg,css));
+    return byteKeB64(jpgKePdf(hal,x.s.nama+' - '+K(CT.kid).nama));
+  }finally{box.remove()}
+}
+async function prosesPdf(list){
+  if(!list.length)return;
+  const kur=list.map(x=>({x,m:kurangSantri(x,'semua')})).filter(y=>y.m.length);
+  if(kur.length&&!(await konfirmasi(`<b>${kur.length} santri datanya belum lengkap</b>:<span style="display:block;margin:8px 0;max-height:140px;overflow:auto;font-size:13px">${kur.map(y=>esc(y.x.s.nama)+' <span style="color:var(--ink3)">('+y.m.join(', ')+')</span>').join('<br>')}</span>Tetap buat PDF? Bagian kosong akan bertanda "–".`,{ya:'Tetap buat'})))return;
+  PDFX.batal=false;
+  const ov=document.createElement('div');ov.className='pdfov';
+  ov.innerHTML=`<div class="pdfbox"><div class="spin"></div><b id="pdfj">Menyiapkan…</b><span id="pdfs">Memuat huruf rapor</span><div class="pdfp"><i id="pdfi" style="width:0%"></i></div><button class="btn btn-s btn-sm" id="pdfx">Hentikan</button></div>`;
+  document.body.appendChild(ov);$('#pdfx',ov).onclick=()=>{PDFX.batal=true;$('#pdfs',ov).textContent='Menghentikan setelah santri ini…'};
+  let ok=0,gagal=[];
+  try{
+    await fontRapor();const css=PDFX.font+'\n'+cssDok();
+    for(let i=0;i<list.length&&!PDFX.batal;i++){const x=list[i];
+      $('#pdfj',ov).textContent=`Membuat PDF ${i+1} dari ${list.length}`;$('#pdfs',ov).textContent=x.s.nama;$('#pdfi',ov).style.width=(i/list.length*100)+'%';
+      try{const b64=await pdfSantri(x,css);$('#pdfs',ov).textContent=x.s.nama+' · mengunggah ke Drive…';
+        const r=await call('simpanPdf',{santriId:x.s.id,data:b64},{silent:true});CT.pdf[x.s.id]={url:r.url,dibuat:r.dibuat,oleh:r.oleh};ok++}
+      catch(e){gagal.push(x.s.nama+': '+(e.message||e))}
+    }
+  }finally{ov.remove();isiPilihSantri();barPdf()}
+  if(gagal.length)toast(`${ok} PDF tersimpan, ${gagal.length} gagal. ${gagal[0]}`,true);else toast(PDFX.batal?`Dihentikan · ${ok} PDF tersimpan.`:`${ok} PDF rapor tersimpan di Drive.`);
 }
 function skalaCetak(){const w=$('#cetakScale');if(!w)return;const avail=w.clientWidth||800;const z=Math.min(1,avail/(210*3.7795+20));$('#cetak').style.zoom=z}
 window.addEventListener('resize',()=>{if(S.page==='cetak')skalaCetak()});
