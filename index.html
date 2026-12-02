@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=7e5a92fb"></script>
+<script src="config.js?v=6d0cf3d9"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -376,7 +376,7 @@ textarea.in{min-height:170px;font-family:ui-monospace,Menlo,monospace;font-size:
 .ujft{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink3);font-weight:600;padding-top:12px;border-top:1px dashed var(--line)}
 #ujw .note{margin-top:12px}
 .pj{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--g7);background:var(--g1);border-radius:99px;padding:1px 7px 1px 5px;margin-top:3px;white-space:nowrap}
-.pj svg{width:11px;height:11px}
+.pj svg{width:11px;height:11px;flex:none}.jc-na .pj{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .gt .pj{display:flex;width:max-content;margin:3px auto 0}
 @media(max-width:720px){.ujbar{padding:12px 16px 6px}.ujl .it{padding:14px 16px}.ujf{border-radius:18px;box-shadow:0 1px 2px rgba(20,35,15,.04)}}
 .pdfbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 18px 10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--g0)}
@@ -1604,7 +1604,7 @@ function editTahfizh(s,bisa){
         ${bisa?`<button type="button" class="jc-del" data-del="${i}" aria-label="Hapus juz ini">${ic('trash')}</button>`:''}</div>
         <div class="jc-in"><label class="hlab">Hafalan<input class="gi hpw" data-i="${i}" data-k="hafalan" value="${esc(j.hafalan)}" inputmode="decimal" enterkeyhint="next" placeholder="0–100" ${bisa?'':'disabled'}></label>
         <label class="hlab">Tilawah<input class="gi hpw" data-i="${i}" data-k="tilawah" value="${esc(j.tilawah)}" inputmode="decimal" enterkeyhint="next" placeholder="0–100" ${bisa?'':'disabled'}></label></div>
-        <div class="jc-f"><span>Halaman diujikan</span><div class="step"><button type="button" data-st="${i}|-1" ${bisa?'':'disabled'} aria-label="Kurangi halaman">−</button><span>${+j.halaman>=20?'20 · utuh':j.halaman+' hlm'}</span><button type="button" data-st="${i}|1" ${bisa?'':'disabled'} aria-label="Tambah halaman">+</button></div></div>`).join('')||'<div class="empty">Belum ada juz. Tekan "Tambah juz".</div>';
+        <div class="jc-f"><span>Halaman diujikan</span><div class="step"><button type="button" data-st="${i}|-1" ${bisa?'':'disabled'} aria-label="Kurangi halaman">−</button><span>${+j.halaman>=20?'20 · utuh':j.halaman+' hlm'}</span><button type="button" data-st="${i}|1" ${bisa?'':'disabled'} aria-label="Tambah halaman">+</button></div></div></div>`).join('')||'<div class="empty">Belum ada juz. Tekan "Tambah juz".</div>';
       $$('#jb [data-st]',ov).forEach(b=>b.onclick=()=>{const [i,d]=b.dataset.st.split('|');const v=Math.max(5,Math.min(20,(+juz[+i].halaman||20)+(+d)));juz[+i].halaman=String(v);gambar()});
       ringkas();$$('#jb [data-del]',ov).forEach(b=>b.onclick=()=>{juz.splice(+b.dataset.del,1);gambar()});return;
     }
