@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=6d0cf3d9"></script>
+<script src="config.js?v=d394bca9"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -1985,8 +1985,8 @@ PAGES.cetak=()=>{
   if(!ks.length){$('#page').innerHTML='<div class="ph"><div><h1>Cetak Rapor</h1></div></div><div class="card empty">Cetak rapor tersedia untuk wali kelas, mudir, dan admin.</div>';return}
   const f=S.f;if(!ks.some(k=>k.id===f.ck)){const own=ks.find(k=>k.waliId===me.id);f.ck=(own||ks[0]).id}
   f.cj=f.cj||'semua';f.cs=f.cs||'';if(f.kop===undefined){f.kop=true;f.ttd=true}
-  $('#page').innerHTML=`<div class="ph"><div><h1>Cetak Rapor</h1><p>Pratinjau A4, lalu cetak atau simpan sebagai PDF. Ekspor leger ke Excel.</p></div>
-   <div class="act"><button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button><button class="btn btn-p" id="pr">${ic('print')}Cetak / Simpan PDF</button></div></div>
+  $('#page').innerHTML=`<div class="ph"><div><h1>Cetak Rapor</h1><p>${me.isAdmin?'Pratinjau A4, lalu cetak atau buat PDF ke Drive. Ekspor leger ke Excel.':'Periksa pratinjau dan kelengkapan nilai, lalu buat PDF rapor ke Drive.'}</p></div>
+   <div class="act"><button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button>${me.isAdmin?`<button class="btn btn-s" id="pr">${ic('print')}Cetak / Simpan PDF</button>`:''}</div></div>
    <div class="card" style="margin-bottom:16px"><div class="card-b" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div class="f" style="margin:0;min-width:170px"><label>Kelas</label><select class="in" id="ck">${ks.map(k=>`<option value="${k.id}" ${k.id===f.ck?'selected':''}>${esc(k.nama)}</option>`).join('')}</select></div>
     <div class="f" style="margin:0;min-width:190px"><label>Jenis rapor</label><select class="in" id="cj">${[['semua','Ketiganya (per santri)'],['diniyah','Diniyah'],['tahfizh','Tahfizh'],['asrama','Asrama']].map(o=>`<option value="${o[0]}" ${o[0]===f.cj?'selected':''}>${o[1]}</option>`).join('')}</select></div>
@@ -2000,7 +2000,7 @@ PAGES.cetak=()=>{
   $('#cs').onchange=e=>{f.cs=e.target.value;gambarCetak()};
   $('#ckop').onchange=e=>{f.kop=e.target.checked;gambarCetak()};
   $('#cttd').onchange=e=>{f.ttd=e.target.checked;gambarCetak()};
-  $('#pr').onclick=()=>{if(!$('#cetak .page'))return toast('Belum ada rapor untuk dicetak.',true);toast('Pilih printer, atau "Simpan sebagai PDF". Ukuran kertas A4, margin: Tidak ada.');setTimeout(()=>window.print(),400)};
+  if($('#pr'))$('#pr').onclick=()=>{if(!$('#cetak .page'))return toast('Belum ada rapor untuk dicetak.',true);toast('Pilih printer, atau "Simpan sebagai PDF". Ukuran kertas A4, margin: Tidak ada.');setTimeout(()=>window.print(),400)};
   $('#xl').onclick=unduhExcel;
   muatCetak();
 };
@@ -2050,7 +2050,7 @@ function barPdf(){
     isi=`<div class="pdft"><b>Arsip PDF di Drive</b><span><b class="pdfn">${ada}</b> dari ${data.length} santri sudah tersimpan${CT.per?` · ${esc(CT.per)}`:''}</span><div class="pdfp"><i style="width:${data.length?ada/data.length*100:0}%"></i></div></div>
       <div class="pdfa">${folder}${bisa&&ada?`<button class="btn btn-s" id="pdfU">Buat ulang semua</button>`:''}${bisa&&blm?`<button class="btn btn-p" id="pdfB">${ic('save')}Buat PDF ${ada?'yang belum ('+blm+')':'semua ('+blm+')'}</button>`:''}</div>`;
   }
-  el.innerHTML=`<div class="pdfbar">${isi}</div>${bisa?'<div class="pdfh">Satu berkas PDF per santri berisi rapor Diniyah, Tahfizh, dan Asrama (lengkap dengan kop &amp; TTD). Membuat ulang akan menimpa berkas lama.</div>':''}`;
+  el.innerHTML=`<div class="pdfbar">${isi}</div>${bisa?`<div class="pdfh">Satu berkas PDF per santri berisi rapor Diniyah, Tahfizh, dan Asrama, ${S.f.kop?'dengan':'tanpa'} kop, ${S.f.ttd?'dengan':'tanpa'} TTD &amp; stempel (mengikuti pilihan di atas). Membuat ulang akan menimpa berkas lama.</div>`:''}`;
   if($('#pdf1'))$('#pdf1').onclick=()=>prosesPdf(data.filter(x=>x.s.id===f.cs));
   if($('#pdfB'))$('#pdfB').onclick=()=>prosesPdf(data.filter(x=>!CT.pdf[x.s.id]));
   if($('#pdfU'))$('#pdfU').onclick=async()=>{if(await konfirmasi(`Buat ulang PDF untuk ${data.length} santri? Berkas lama di Drive akan ditimpa.`,{ya:'Buat ulang'}))prosesPdf(data)};
@@ -2072,7 +2072,7 @@ function cssDok(){return [...document.styleSheets].map(ss=>{try{return [...ss.cs
 async function halamanKeJpg(pg,css){
   const W=pg.offsetWidth,H=pg.offsetHeight,sk=2;
   const wrap=document.createElement('div');const st=document.createElement('style');st.textContent=css+'#cetak{zoom:1!important;margin:0!important;padding:0!important;background:#fff!important}#cetak .page{margin:0!important;box-shadow:none!important}';wrap.appendChild(st);
-  const c=document.createElement('div');c.id='cetak';c.appendChild(pg.cloneNode(true));wrap.appendChild(c);
+  const c=document.createElement('div');c.id='cetak';c.className=pg.parentNode.className||'';c.appendChild(pg.cloneNode(true));wrap.appendChild(c);
   const xml=new XMLSerializer().serializeToString(wrap);
   const svg=`<svg xmlns="http:${String.fromCharCode(47,47)}www.w3.org/2000/svg" width="${W*sk}" height="${H*sk}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
   const img=new Image();
@@ -2103,7 +2103,7 @@ function jpgKePdf(hal,judul){
 }
 async function pdfSantri(x,css){
   const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:900px;pointer-events:none;opacity:1';
-  box.innerHTML=`<div id="cetak">${rapDiniyah(x,CT.hk)+rapTahfizh(x.s,CT.th[x.s.id])+rapAsrama(x.s,CT.as[x.s.id])}</div>`;document.body.appendChild(box);
+  box.innerHTML=`<div id="cetak" class="${S.f.kop?'':'no-kop'} ${S.f.ttd?'':'no-ttd'}">${rapDiniyah(x,CT.hk)+rapTahfizh(x.s,CT.th[x.s.id])+rapAsrama(x.s,CT.as[x.s.id])}</div>`;document.body.appendChild(box);
   try{
     $$('.page',box).forEach(pg=>{['padat','padat2'].forEach(c=>{if(pg.scrollHeight>pg.clientHeight+1)pg.classList.add(c)})});
     await Promise.all($$('img',box).map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
