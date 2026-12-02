@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=fd0ca63b"></script>
+<script src="config.js?v=d56f118a"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -274,7 +274,7 @@ textarea.in{min-height:170px;font-family:ui-monospace,Menlo,monospace;font-size:
 #cetak .tb td.big{font-weight:700;font-size:11pt}
 #cetak .jz-h{display:flex;justify-content:space-between;align-items:center;background:#efefef;border:1px solid #a9a9a9;border-bottom:0;padding:1mm 2.5mm;font-weight:700;font-size:10pt}
 #cetak .jz-h .ar{font-weight:600}
-#cetak .jz2{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+#cetak .jz2{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:-1px}#cetak .jz-h{border-bottom:1px solid #a9a9a9!important}#cetak .jz2+.tiles{border-top:1px solid #a9a9a9;margin-top:-1px}
 #cetak .tb.jzc td{padding:.35mm 2mm;font-size:9.5pt}#cetak .tb.jzc{border-collapse:separate;border-spacing:0;border:1px solid #a9a9a9}#cetak .tb.jzc th,#cetak .tb.jzc td{border:0;border-right:1px solid #a9a9a9;border-bottom:1px solid #a9a9a9}#cetak .tb.jzc tr>*:last-child{border-right:0}#cetak .tb.jzc tbody tr:last-child td{border-bottom:0}#cetak .tb.jzc thead th{border-bottom:1.6px solid #333}
 #cetak .tb.jzc td.big{font-size:10pt}
 #cetak .tb.jzc thead th{font-size:8.5pt;padding:.6mm 1mm}
@@ -1985,8 +1985,8 @@ PAGES.cetak=()=>{
   if(!ks.length){$('#page').innerHTML='<div class="ph"><div><h1>Cetak Rapor</h1></div></div><div class="card empty">Cetak rapor tersedia untuk wali kelas, mudir, dan admin.</div>';return}
   const f=S.f;if(!ks.some(k=>k.id===f.ck)){const own=ks.find(k=>k.waliId===me.id);f.ck=(own||ks[0]).id}
   f.cj=f.cj||'semua';f.cs=f.cs||'';if(f.kop===undefined){f.kop=true;f.ttd=true}
-  $('#page').innerHTML=`<div class="ph"><div><h1>Cetak Rapor</h1><p>${me.isAdmin?'Pratinjau A4, lalu cetak atau buat PDF ke Drive. Ekspor leger ke Excel.':'Periksa pratinjau dan kelengkapan nilai, lalu buat PDF rapor ke Drive.'}</p></div>
-   <div class="act"><button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button>${me.isAdmin?`<button class="btn btn-s" id="pr">${ic('print')}Cetak / Simpan PDF</button>`:''}</div></div>
+  $('#page').innerHTML=`<div class="ph"><div><h1>Cetak Rapor</h1><p>Pratinjau A4, lalu cetak atau simpan sebagai PDF. Ekspor leger ke Excel.</p></div>
+   <div class="act"><button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button><button class="btn btn-p" id="pr">${ic('print')}Cetak / Simpan PDF</button></div></div>
    <div class="card" style="margin-bottom:16px"><div class="card-b" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div class="f" style="margin:0;min-width:170px"><label>Kelas</label><select class="in" id="ck">${ks.map(k=>`<option value="${k.id}" ${k.id===f.ck?'selected':''}>${esc(k.nama)}</option>`).join('')}</select></div>
     <div class="f" style="margin:0;min-width:190px"><label>Jenis rapor</label><select class="in" id="cj">${[['semua','Ketiganya (per santri)'],['diniyah','Diniyah'],['tahfizh','Tahfizh'],['asrama','Asrama']].map(o=>`<option value="${o[0]}" ${o[0]===f.cj?'selected':''}>${o[1]}</option>`).join('')}</select></div>
@@ -2011,7 +2011,7 @@ async function muatCetak(){
   if(kid!==S.f.ck||S.page!=='cetak')return;
   const hk=hitungKelas(kid,r);const th={},as={};(r.tahfizh||[]).forEach(x=>th[x.santriId]=x);(r.asrama||[]).forEach(x=>as[x.santriId]=x);
   CT={kid,hk,th,as,pdf:{},folder:'',per:''};
-  try{const ps=await call('statusPdf',{kelasId:kid},{silent:true});if(kid!==S.f.ck)return;CT.pdf=ps.pdf||{};CT.folder=ps.folder||'';CT.per=ps.periode||''}catch(_){}
+  if(PDF_DRIVE)try{const ps=await call('statusPdf',{kelasId:kid},{silent:true});if(kid!==S.f.ck)return;CT.pdf=ps.pdf||{};CT.folder=ps.folder||'';CT.per=ps.periode||''}catch(_){}
   isiPilihSantri();
   gambarCetak();
 }
@@ -2035,11 +2035,11 @@ function gambarCetak(){
   skalaCetak();barPdf();
 }
 function isiPilihSantri(){if(!CT||!$('#cs'))return;const hk=CT.hk;
-  $('#cs').innerHTML='<option value="">Semua santri di kelas ('+hk.data.length+')</option>'+hk.data.map(x=>`<option value="${x.s.id}">${esc(x.s.nama)}${CT.pdf[x.s.id]?'  ✓ PDF':''}</option>`).join('');$('#cs').value=S.f.cs||''}
+  $('#cs').innerHTML='<option value="">Semua santri di kelas ('+hk.data.length+')</option>'+hk.data.map(x=>`<option value="${x.s.id}">${esc(x.s.nama)}${PDF_DRIVE&&CT.pdf[x.s.id]?'  ✓ PDF':''}</option>`).join('');$('#cs').value=S.f.cs||''}
 const bisaPdf=()=>CT&&(S.d.me.isAdmin||K(CT.kid).waliId===S.d.me.id);
 const wktPdf=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};
 function barPdf(){
-  const el=$('#pdfbar');if(!el||!CT)return;const f=S.f,me=S.d.me,data=CT.hk.data,bisa=bisaPdf();
+  const el=$('#pdfbar');if(!el||!CT)return;if(!PDF_DRIVE){el.innerHTML='';return}const f=S.f,me=S.d.me,data=CT.hk.data,bisa=bisaPdf();
   const ada=data.filter(x=>CT.pdf[x.s.id]).length,blm=data.length-ada;
   const folder=CT.folder?`<a class="btn btn-s btn-sm" href="${esc(CT.folder)}" target="_blank" rel="noopener">${ic('next')}Buka folder Drive</a>`:'';
   let isi;
@@ -2055,6 +2055,7 @@ function barPdf(){
   if($('#pdfB'))$('#pdfB').onclick=()=>prosesPdf(data.filter(x=>!CT.pdf[x.s.id]));
   if($('#pdfU'))$('#pdfU').onclick=async()=>{if(await konfirmasi(`Buat ulang PDF untuk ${data.length} santri? Berkas lama di Drive akan ditimpa.`,{ya:'Buat ulang'}))prosesPdf(data)};
 }
+const PDF_DRIVE=false;
 const PDFX={font:null,batal:false};
 const keData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
 async function fontRapor(){
