@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script src="config.js?v=d56f118a"></script>
+<script src="config.js?v=4eab3296"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -1986,7 +1986,7 @@ PAGES.cetak=()=>{
   const f=S.f;if(!ks.some(k=>k.id===f.ck)){const own=ks.find(k=>k.waliId===me.id);f.ck=(own||ks[0]).id}
   f.cj=f.cj||'semua';f.cs=f.cs||'';if(f.kop===undefined){f.kop=true;f.ttd=true}
   $('#page').innerHTML=`<div class="ph"><div><h1>Cetak Rapor</h1><p>Pratinjau A4, lalu cetak atau simpan sebagai PDF. Ekspor leger ke Excel.</p></div>
-   <div class="act"><button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button><button class="btn btn-p" id="pr">${ic('print')}Cetak / Simpan PDF</button></div></div>
+   <div class="act">${me.isAdmin?`<button class="btn btn-s" id="xna">${ic('grid')}Nilai akhir (PKBM)</button>`:''}<button class="btn btn-s" id="xl">${ic('grid')}Unduh Excel</button><button class="btn btn-p" id="pr">${ic('print')}Cetak / Simpan PDF</button></div></div>
    <div class="card" style="margin-bottom:16px"><div class="card-b" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div class="f" style="margin:0;min-width:170px"><label>Kelas</label><select class="in" id="ck">${ks.map(k=>`<option value="${k.id}" ${k.id===f.ck?'selected':''}>${esc(k.nama)}</option>`).join('')}</select></div>
     <div class="f" style="margin:0;min-width:190px"><label>Jenis rapor</label><select class="in" id="cj">${[['semua','Ketiganya (per santri)'],['diniyah','Diniyah'],['tahfizh','Tahfizh'],['asrama','Asrama']].map(o=>`<option value="${o[0]}" ${o[0]===f.cj?'selected':''}>${o[1]}</option>`).join('')}</select></div>
@@ -2001,7 +2001,7 @@ PAGES.cetak=()=>{
   $('#ckop').onchange=e=>{f.kop=e.target.checked;gambarCetak()};
   $('#cttd').onchange=e=>{f.ttd=e.target.checked;gambarCetak()};
   if($('#pr'))$('#pr').onclick=()=>{if(!$('#cetak .page'))return toast('Belum ada rapor untuk dicetak.',true);toast('Pilih printer, atau "Simpan sebagai PDF". Ukuran kertas A4, margin: Tidak ada.');setTimeout(()=>window.print(),400)};
-  $('#xl').onclick=unduhExcel;
+  $('#xl').onclick=unduhExcel;if($('#xna'))$('#xna').onclick=ekspornNilaiAkhir;
   muatCetak();
 };
 let CT=null;
@@ -2137,6 +2137,29 @@ window.addEventListener('resize',()=>{if(S.page==='cetak')skalaCetak()});
 
 function muatXLSX(){return new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const sc=document.createElement('script');
   sc.src='https:'+String.fromCharCode(47,47)+'cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('Pustaka Excel gagal dimuat. Periksa koneksi internet.'));document.head.appendChild(sc)})}
+function ekspornNilaiAkhir(){
+  const ks=kelasUrut();
+  const m=modal({title:'Ekspor nilai akhir',body:`<div class="note g" style="margin-bottom:14px">Berisi nilai akhir (rata-rata rapor diniyah) dan predikat setiap santri, misalnya untuk disetor ke PKBM sebagai nilai PAI.</div>
+    <label class="f"><span>Kelas</span><select class="in" id="xnk"><option value="">Semua kelas (${ks.length})</option>${ks.map(k=>`<option value="${k.id}">${esc(k.nama)}</option>`).join('')}</select></label>`,
+    foot:`<button class="btn btn-s" data-c>Batal</button><button class="btn btn-p" data-s>${ic('grid')}Unduh Excel</button>`});
+  $('[data-c]',m.ov).onclick=m.close;
+  $('[data-s]',m.ov).onclick=async()=>{const kid=$('#xnk',m.ov).value;m.close();await unduhNilaiAkhir(kid?ks.filter(k=>k.id===kid):ks)};
+}
+async function unduhNilaiAkhir(ks){
+  loading(true);let X;try{X=await muatXLSX()}catch(e){loading(false);return toast(e.message,true)}
+  try{
+    const st=S.d.pengaturan,kepala=['No','Nama','NISN','NIS','Kelas','Nilai Akhir','Predikat','التقدير'],semua=[],per=[];
+    for(const k of ks){const r=await call('rekapKelas',{kelasId:k.id},{silent:true});const hk=hitungKelas(k.id,r);
+      const baris=hk.data.map(x=>{const pr=x.rata!=null?predikatNilai(x.rata):['',''];return [x.s.nama,x.s.nisn||'',x.s.nis||'',k.nama,x.rata==null?'':Math.round(x.rata*100)/100,pr[0]==='Gagal'?'Rasib':pr[0],pr[1]]});
+      per.push([k,baris]);baris.forEach(b=>semua.push(b))}
+    const judul=t=>[[t+' — Semester '+st.semester+' '+st.tahunAjaran],[],kepala];
+    const wb=X.utils.book_new(),lebar=[5,32,14,10,16,11,13,12].map(c=>({wch:c}));
+    const tambah=(nm,t,rows)=>{const ws=X.utils.aoa_to_sheet(judul(t).concat(rows.map((b,i)=>[i+1].concat(b))));ws['!cols']=lebar;X.utils.book_append_sheet(wb,ws,nm.slice(0,31))};
+    if(ks.length>1)tambah('Semua kelas','NILAI AKHIR SANTRI',semua);
+    per.forEach(([k,rows])=>tambah(k.nama.replace(/[\\\/?*\[\]:]/g,' '),'NILAI AKHIR '+k.nama.toUpperCase(),rows));
+    X.writeFile(wb,`Nilai Akhir ${ks.length>1?'Semua Kelas':ks[0].nama} - ${st.semester} ${st.tahunAjaran.replace('/','-')}.xlsx`);toast('File Excel diunduh.');
+  }catch(e){toast('Gagal membuat Excel: '+(e.message||e),true)}finally{loading(false)}
+}
 async function unduhExcel(){
   if(!CT)return;loading(true);let X;try{X=await muatXLSX()}catch(e){loading(false);return toast(e.message,true)}
   try{
